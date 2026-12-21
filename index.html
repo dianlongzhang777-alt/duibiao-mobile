@@ -916,6 +916,33 @@
     width: 100%;
     flex: none;
   }
+
+  .dbadd-mask { position: fixed; inset: 0; background: rgba(31,35,41,.45); z-index: 9998; display: flex; align-items: center; justify-content: center; }
+  .dbadd-panel { width: min(420px, 92vw); background: var(--card); border-radius: 14px; box-shadow: 0 12px 40px rgba(0,0,0,.25); padding: 18px 20px 16px; }
+  .dbadd-panel h3 { margin: 0 0 12px; font-size: 16px; }
+  .dbadd-row { display: flex; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .dbadd-row .k { width: 58px; color: var(--muted); flex: none; }
+  .dbadd-row .v { flex: 1; word-break: break-all; font-weight: 600; }
+  .dbadd-row .v.bio { font-weight: 400; color: var(--muted); max-height: 3.2em; overflow: hidden; }
+  .dbadd-cat { margin-top: 12px; }
+  .dbadd-cat label { display: block; color: var(--muted); font-size: 12px; margin-bottom: 4px; }
+  .dbadd-cat select { width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; background: #fff; }
+  .dbadd-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+  .dbadd-actions .btn-ghost { padding: 9px 16px; font-size: 13px; border-radius: 10px; }
+  .rec-head,.rec-group h2 {display:flex;align-items:baseline;gap:12px}
+  .rec-head {align-items:center;justify-content:space-between;margin:18px 0 22px}
+  .rec-head h2,.rec-group h2,.rec-card h3 {margin:0}
+  .rec-results {min-width:0}.rec-results .rec-head {margin-top:4px}
+  .rec-head small,.rec-group small,.rec-muted,.rec-card small {color:var(--muted);font-size:12px;font-weight:normal}
+  .rec-group {margin:18px 0 24px}.rec-group h2 {font-size:18px;margin-bottom:9px}
+  .rec-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:12px}
+  .rec-card {background:white;color:#272c32;border:1px solid #e0e3e8;border-radius:14px;padding:17px;line-height:1.55;min-width:0;overflow-wrap:anywhere}
+  .rec-card h3 {font-size:16px;margin:6px 0}.rec-card h3 a {color:inherit}
+  .rec-card p {font-size:14px;margin:9px 0}.rec-card a:hover {text-decoration:underline}
+  .rec-scene {background:#f2f6f5;padding:8px 10px;border-radius:6px}.rec-scene b {color:#316453}
+  .rec-send {font:inherit;font-size:13px;color:#185e50;background:#fff;border:1px solid #a4c7b9;border-radius:7px;padding:6px 10px;cursor:pointer}
+  .rec-card details {margin:10px 0;font-size:13px}
+  @media(max-width:650px){.mode-seg{flex-wrap:wrap}.rec-head{flex-wrap:wrap}}
 </style>
 </head>
 <body>
@@ -934,6 +961,7 @@
     <div class="title-left">
       <h1>对标账号监控</h1>
       <div class="mode-seg" role="tablist" aria-label="视图切换">
+        <button type="button" data-mode="recommendations" role="tab">今日推荐</button>
         <button type="button" class="active" data-mode="duibiao" role="tab">对标</button>
         <button type="button" data-mode="shengyijing" role="tab">生意经</button>
         <button type="button" data-mode="library" role="tab">账号库</button>
@@ -943,6 +971,29 @@
     <button class="btn-ghost" type="button" id="btnRefresh" title="重新渲染当前数据">刷新视图</button>
   </div>
 
+  <section class="mode-panel" id="mode-recommendations">
+    <div class="main-grid">    <aside class="card cal-card" aria-label="推荐采集日历">
+      <div class="cal-hd">
+        <h2 id="rec-month">—</h2>
+        <div class="cal-nav">
+          <button type="button" id="rec-prev" aria-label="上个月" title="上一月">‹</button>
+          <button type="button" id="rec-latest" title="回到最近采集日" style="width:auto;padding:0 10px;font-size:12px;">最近采集日</button>
+          <button type="button" id="rec-next" aria-label="下个月" title="下一月">›</button>
+        </div>
+      </div>
+      <div class="cal-weekdays">
+        <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+      </div>
+      <div class="cal-grid" id="rec-grid"></div>
+      <div class="cal-legend">
+        <span class="mark"><i></i> 有采集数据</span>
+        <span id="rec-stat"></span>
+      </div>
+    </aside>
+
+<div class="rec-results">
+    <header class="rec-head"><div><h2>今日推荐 <span class="date-pill" id="rec-day"></span></h2><small id="rec-sources"></small></div></header>
+    <div id="rec-content"></div></div></div></section>
   <div class="mode-panel active" id="mode-duibiao">
   <div class="main-grid">
     <aside class="card cal-card" aria-label="日历">
@@ -1038,9 +1089,9 @@
     </div>
     <div class="card add-monitor" id="addMonitorBox">
       <div class="add-monitor-hd">添加对标监控</div>
-      <p class="hint" style="margin:0">粘贴抖音短链或主页链接。在 Mac App 里点加入后会立即出现在监控中；明天早报开始采集前一日作品。</p>
+      <p class="hint" style="margin:0">可直接粘贴抖音「复制此条消息」整段分享文案，也可贴短链或主页链接。识别出账号后会弹出确认框，选好类目再加入监控；明天早报开始采集前一日作品。</p>
       <div class="add-monitor-row">
-        <input id="addMonitorInput" type="text" inputmode="url" autocomplete="off" placeholder="https://v.douyin.com/… 或 douyin.com/user/…" />
+        <input id="addMonitorInput" type="text" inputmode="url" autocomplete="off" placeholder="粘贴抖音分享文案、短链 https://v.douyin.com/… 或主页 douyin.com/user/…" />
         <button type="button" class="btn-primary" id="addMonitorBtn">加入监控</button>
       </div>
       <div class="hint" id="addMonitorMsg" style="margin-top:8px"></div>
@@ -1103,9 +1154,9 @@
   function loadMode() {
     try {
       const v = localStorage.getItem(MODE_KEY);
-      if (v === 'duibiao' || v === 'shengyijing' || v === 'library') return v;
+      if (v === 'recommendations' || v === 'duibiao' || v === 'shengyijing' || v === 'library') return v;
     } catch (_) {}
-    return 'duibiao';
+    return 'recommendations';
   }
   let mode = loadMode(); // duibiao | shengyijing | library
   let selectedDate = D.default_date || (D.dates && D.dates[D.dates.length - 1]) || null;
@@ -2584,7 +2635,7 @@
           <td class="ops">${actions}</td>
         </tr>`;
     if (!expanded) return main;
-    return main + `<tr class="acct-posts-row"><td colspan="8">${accountPostsPanelHtml(a)}</td></tr>`;
+    return main + `<tr class="acct-posts-row"><td colspan="8">${a.recommendation ? `<div class="rec-scene"><b>加入监控的依据</b> · ${escapeHtml(a.recommendation.day)}<p>${escapeHtml(a.recommendation.reason)}</p><p>适用商家场景　${escapeHtml(a.recommendation.scene)}</p></div>` : ''}${accountPostsPanelHtml(a)}</td></tr>`;
   }
 
   function renderInactiveLibrary(inactive) {
@@ -2619,51 +2670,195 @@
     }).join('');
   }
 
-  function looksLikeDouyinUrl(s) {
-    if (!s) return false;
-    const u = String(s).trim();
-    return /^https?:\/\//i.test(u);
+  // 从任意文字（含整段抖音分享文案）里抽出第一个抖音链接；链接后可能紧跟中文，所以只匹配 [A-Za-z0-9_\-/]
+  function extractDouyinLink(text) {
+    const t = String(text || '');
+    let m = t.match(/https?:\/\/(?:v\.douyin\.com|(?:www\.)?(?:iesdouyin|douyin)\.com)\/[A-Za-z0-9_\-\/]+/i);
+    if (m) return m[0];
+    m = t.match(/MS4wLjAB[0-9A-Za-z_-]+/);
+    if (m) return 'https://www.douyin.com/user/' + m[0];
+    return '';
+  }
+  function dbEncodeMeta(obj) {
+    const b = btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
+    return '#__db=' + b.replace(/\+/g, '-').replace(/\//g, '_');
+  }
+  function dbDecodeBlob(b64) {
+    return JSON.parse(decodeURIComponent(escape(atob(b64))));
+  }
+  function dbSetAddMsg(text, err) {
+    const msg = document.getElementById('addMonitorMsg');
+    if (msg) { msg.textContent = text || ''; msg.style.color = err ? '#c45656' : 'var(--muted)'; }
+  }
+  function dbFansText(n) {
+    if (n == null || n === '' || isNaN(Number(n))) return '—';
+    n = Number(n);
+    return n >= 10000 ? (n / 10000).toFixed(1).replace(/\.0$/, '') + ' 万' : String(n);
+  }
+  function dbClosePreviewPanel() {
+    const el = document.getElementById('dbAddMask');
+    if (el) el.remove();
+    document.removeEventListener('keydown', dbPanelKey, true);
+  }
+  function dbPanelKey(e) { if (e.key === 'Escape') { e.preventDefault(); dbCancelAdd(); } }
+  function dbCancelAdd() {
+    dbClosePreviewPanel();
+    window.__dbPending = null;
+    const btn = document.getElementById('addMonitorBtn');
+    if (btn) btn.disabled = false;
+    dbSetAddMsg('已取消，没有加入监控', false);
   }
 
+  // 识别结果 → 确认面板（昵称/抖音号/粉丝 + 选类目）
+  function dbShowPreviewPanel(info) {
+    dbClosePreviewPanel();
+    const names = (D.categories || []).map(c => c.name).filter(Boolean);
+    if (names.indexOf(FALLBACK_CATEGORY) < 0) names.push(FALLBACK_CATEGORY);
+    const def = names.indexOf(info.category) >= 0 ? info.category : FALLBACK_CATEGORY;
+    const mask = document.createElement('div');
+    mask.id = 'dbAddMask';
+    mask.className = 'dbadd-mask';
+    mask.innerHTML =
+      '<div class="dbadd-panel" role="dialog" aria-modal="true" aria-label="确认加入监控">' +
+      '<h3>确认加入对标监控</h3>' +
+      '<div class="dbadd-row"><span class="k">昵称</span><span class="v">' + escapeHtml(info.nickname || '—') + '</span></div>' +
+      '<div class="dbadd-row"><span class="k">抖音号</span><span class="v">' + escapeHtml(info.douyin_id || '—') + '</span></div>' +
+      '<div class="dbadd-row"><span class="k">粉丝</span><span class="v">' + escapeHtml(dbFansText(info.fan_count)) + '</span></div>' +
+      (info.bio ? '<div class="dbadd-row"><span class="k">简介</span><span class="v bio">' + escapeHtml(info.bio) + '</span></div>' : '') +
+      (info.from_inactive ? '<div class="dbadd-row"><span class="k">状态</span><span class="v">之前停止过监控，将重新加入</span></div>' : '') +
+      '<div class="dbadd-cat"><label for="dbAddCat">归入类目</label><select id="dbAddCat">' +
+      names.map(n => '<option value="' + escapeHtml(n) + '"' + (n === def ? ' selected' : '') + '>' + escapeHtml(n) + '</option>').join('') +
+      '</select></div>' +
+      '<div class="dbadd-actions"><button type="button" class="btn-ghost" id="dbAddCancel">取消</button>' +
+      '<button type="button" class="btn-primary" id="dbAddOk">确认加入监控</button></div></div>';
+    document.body.appendChild(mask);
+    document.addEventListener('keydown', dbPanelKey, true);
+    mask.addEventListener('mousedown', (e) => { if (e.target === mask) dbCancelAdd(); });
+    document.getElementById('dbAddCancel').addEventListener('click', dbCancelAdd);
+    document.getElementById('dbAddOk').addEventListener('click', () => {
+      const sel = document.getElementById('dbAddCat');
+      const cat = (sel && sel.value) || FALLBACK_CATEGORY;
+      dbClosePreviewPanel();
+      dbConfirmAdd(info, cat);
+    });
+  }
 
-  function submitMonitorAdd(url, nickname) {
-    const raw = (url || '').trim();
-    const msg = document.getElementById('addMonitorMsg');
-    const setMsg = (text, err) => { if (msg) { msg.textContent = text || ''; msg.style.color = err ? '#c45656' : 'var(--muted)'; } };
-    if (!raw) { setMsg('请先粘贴链接', true); return; }
-    if (!looksLikeDouyinUrl(raw)) { setMsg('请粘贴抖音短链或主页 https 链接', true); return; }
-    const payload = { url: raw, nickname: nickname || '', requested_at: new Date().toISOString() };
-    const btn = document.getElementById('addMonitorBtn');
-    if (btn) btn.disabled = true;
-    const finish = (ok, text) => {
-      if (btn) btn.disabled = false;
-      setMsg(text, !ok);
-      if (ok) {
-        const input = document.getElementById('addMonitorInput');
-        if (input) input.value = '';
-        window.__pendingMonitorAdds = window.__pendingMonitorAdds || [];
-        window.__pendingMonitorAdds.unshift({ url: raw, nickname: nickname || '', status: 'pending', requested_at: payload.requested_at });
-        renderCategories();
-      }
+  function dbConfirmAdd(info, cat) {
+    const pend = window.__dbPending || {};
+    const link = pend.link || info.link || info.profile_url;
+    window.__dbPending = null;
+    const requested = new Date().toISOString();
+    const payload = {
+      url: link + dbEncodeMeta({ sec: info.sec_user_id, cat: cat, recommendation: pend.recommendation }),
+      nickname: pend.recommendation ? '' : (info.nickname || ''),
+      requested_at: requested,
     };
+    const btn = document.getElementById('addMonitorBtn');
+    try {
+      window.webkit.messageHandlers.addMonitorAccount.postMessage(payload);
+    } catch (e) {
+      if (btn) btn.disabled = false;
+      dbSetAddMsg('提交失败：' + (e && e.message ? e.message : e), true);
+      return;
+    }
+    if (btn) btn.disabled = false;
+    dbSetAddMsg('正在加入监控并归入「' + cat + '」…', false);
+    const input = document.getElementById('addMonitorInput');
+    if (input) input.value = '';
+    // 本页内存里同步分类（不触发整表保存；文件由 apply_monitor_action.py 只写这一条）
+    if (info.sec_user_id) { catAssignments[info.sec_user_id] = cat; D.category_assignments = Object.assign({}, catAssignments); }
+    window.__pendingMonitorAdds = window.__pendingMonitorAdds || [];
+    window.__pendingMonitorAdds.unshift({ url: link, nickname: info.nickname || '', status: 'pending', requested_at: requested });
+    renderCategories();
+  }
+
+  function dbHandlePreviewMessage(blob) {
+    const btn = document.getElementById('addMonitorBtn');
+    if (!window.__dbPending) return; // 已超时/取消，忽略迟到结果
+    clearTimeout(window.__dbPending.timer);
+    let info = null;
+    try { info = dbDecodeBlob(blob); } catch (e) { info = null; }
+    if (!info || !info.sec_user_id) {
+      if (btn) btn.disabled = false;
+      window.__dbPending = null;
+      dbSetAddMsg('识别结果解析失败，请重试', true);
+      return;
+    }
+    if (btn) btn.disabled = false;
+    dbSetAddMsg('已识别：' + (info.nickname || '') + '，请在弹窗里确认类目', false);
+    dbShowPreviewPanel(info);
+  }
+
+  // 截获 App 回传的 toast：预览结果走确认面板；忽略 App 启动脚本前先发出的「正在解析…」进度提示
+  (function wrapToastForAdd() {
+    const orig = window.__duibiaoToast;
+    window.__duibiaoToast = function (msg, isError) {
+      const s = String(msg || '');
+      if (s.indexOf('__DBPREVIEW__') === 0) { dbHandlePreviewMessage(s.slice(13)); return; }
+      if (window.__dbPending && !document.getElementById('dbAddMask')) {
+        if (!isError && s.indexOf('正在解析') === 0) {
+          return orig ? orig('正在识别账号…', false) : undefined;
+        }
+        clearTimeout(window.__dbPending.timer);
+        window.__dbPending = null;
+        const btn = document.getElementById('addMonitorBtn');
+        if (btn) btn.disabled = false;
+        dbSetAddMsg(s, !!isError);
+        if (!isError) { const input = document.getElementById('addMonitorInput'); if (input) input.value = ''; }
+      }
+      return orig ? orig(msg, isError) : undefined;
+    };
+  })();
+
+  function submitMonitorAdd(url, nickname, recommendation) {
+    const rawText = (url || '').trim();
+    if (!rawText) { dbSetAddMsg('请先粘贴链接', true); return; }
+    const link = extractDouyinLink(rawText);
+    if (!link) { dbSetAddMsg('没有在这段文字里找到抖音链接，请粘贴抖音分享文案、短链或主页链接', true); return; }
+    const requested = new Date().toISOString();
+    const btn = document.getElementById('addMonitorBtn');
     if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.addMonitorAccount) {
+      if (btn) btn.disabled = true;
+      dbSetAddMsg('正在识别账号…', false);
+      window.__dbPending = {
+        link: link, recommendation,
+        timer: setTimeout(() => {
+          if (window.__dbPending && !document.getElementById('dbAddMask')) {
+            window.__dbPending = null;
+            if (btn) btn.disabled = false;
+            dbSetAddMsg('识别超时，请稍后重试', true);
+          }
+        }, 90000),
+      };
       try {
-        window.webkit.messageHandlers.addMonitorAccount.postMessage(payload);
-        finish(true, '正在解析并加入监控…');
+        window.webkit.messageHandlers.addMonitorAccount.postMessage({
+          url: link + dbEncodeMeta({ mode: 'preview' }),
+          nickname: nickname || '',
+          requested_at: requested,
+        });
       } catch (e) {
-        finish(false, '提交失败：' + (e && e.message ? e.message : e));
+        clearTimeout(window.__dbPending.timer);
+        window.__dbPending = null;
+        if (btn) btn.disabled = false;
+        dbSetAddMsg('提交失败：' + (e && e.message ? e.message : e), true);
       }
       return;
     }
     // Browser / Pages fallback: keep local pending only
+    const payload = { url: link, nickname: nickname || '', requested_at: requested };
     try {
       const key = 'duibiao_pending_monitor_adds';
       const arr = JSON.parse(localStorage.getItem(key) || '[]');
       arr.unshift(Object.assign({ status: 'pending' }, payload));
       localStorage.setItem(key, JSON.stringify(arr.slice(0, 50)));
-      finish(true, '已记在本机待处理（网页版）；请在 Mac「对标账号监控」App 里加入，才会立即生效');
+      const input = document.getElementById('addMonitorInput');
+      if (input) input.value = '';
+      window.__pendingMonitorAdds = window.__pendingMonitorAdds || [];
+      window.__pendingMonitorAdds.unshift({ url: link, nickname: nickname || '', status: 'pending', requested_at: requested });
+      renderCategories();
+      dbSetAddMsg('已记在本机待处理（网页版）；请在 Mac「对标账号监控」App 里加入，才会立即生效', false);
     } catch (e) {
-      finish(false, '无法保存：' + (e && e.message ? e.message : e));
+      dbSetAddMsg('无法保存：' + (e && e.message ? e.message : e), true);
     }
   }
 
@@ -2723,12 +2918,300 @@
     feed.innerHTML = posts.map(p => postCardHtml(p)).join('');
   }
 
+// Daily selection uses the collection day shared by the two reports.
+function dailyRecommendations(data) {
+  const days = [...new Set([...(data.dates || []), ...(data.shengyijing_dates || [])])].sort();
+  const reports = new Map(), recent = new Map(), accountHistory = new Map(), lastFormat = new Map();
+  const monitored = new Set((data.targets || []).map(x => x.nickname));
+  const formats = [
+    [/挑战|验证|实测|盲测|测评|值不值|算账/, '现场验证', '顾客常问值不值的门店，拿一份真实订单展示分量、价格或测试结果。'],
+    [/宴席|桌结婚|餐标|包间/, '宴席报价', '接宴席、包间预订的商家，按桌数和预算展示一桌能配什么菜。'],
+    [/精神股东|建议可以提|征集|听劝/, '顾客参与', '筹备开业或上新的门店，先征集顾客意见，再拍一期公布采纳结果。'],
+    [/隐藏小店|居民楼|藏在|街巷|巷子|带逛/, '同城探店', '位置不显眼的街坊店，用附近地标带路，再给出一道值得专程来的招牌。'],
+    [/沉浸|出餐|现制|现切|现炒|手作/, '制作过程', '有现场制作工序的商家，围绕一单商品拍出原料、关键动作和成品。'],
+    [/人设|创业|老板自述|住院|成长代价|真实记录/, '老板故事', '由老板或店员出镜的门店，围绕一次真实的决定讲清来由和结果。'],
+    [/节日|圣诞|季节|限定|时令/, '节令上新', '有应季新品的商家，在节日前用商品外观、口味和送礼场景做预热。'],
+    [/单品|招牌|全国普及|特色菜/, '招牌单品', '有招牌菜或地方特色产品的商家，把一道单品的卖点和吃法拍清楚。'],
+    [/开业|开店|新店|试营业/, '新店开业', '新店或新分店开业，拍清位置、首次到店理由和活动的适用条件。'],
+    [/预售|倒计时|半价券/, '活动预售', '已确定预售档期的门店，展示招牌产品、可用时段和截止日期。'],
+    [/套餐|几人餐|人餐|人均|单点|几件套/, '套餐选择', '有多人套餐的商家，按聚餐人数展示份量、搭配和实际花费。'],
+    [/联名|周边|授权IP/i, '联名活动', '已具备联名商品或授权周边的门店，拍清套餐、周边和领取条件。']
+  ];
+  // Match observable signals in each feed. The account name alone never qualifies a persona.
+  const personaAngles = [
+    [/住院|陪老板|夫妻日常|真实记录|老婆本|我和.{1,9}(父亲|师傅|爱人)|接班|辞职|转行|成长代价|年少得志|夫妻.{0,10}(开店|开面馆|试营业)|创业.{0,8}亲情|身份反差|拜师学艺|从.{1,9}到现在|挑战日入|起名|取名/, '人物经历', '借鉴人物面临的具体处境，以及当事人如何回应。', '夫妻店、家族店或创业者讲一段亲身经历，用具体选择呈现性格。'],
+    [/不为赚钱|终于盈利|亏损|亏了|生意越难|没有复购|为什么坚持|我的原则|我决定|不舍得|宁愿|不同意|我坚持|自省|经营心声|经营数据|价值观|服务理念|坚持.{0,10}(现做|手工)|不做预制|不糊弄|只用鲜|收到.{0,5}差评|公开整改|老板.{0,8}(复盘|算账|回应|决定)|顾客要的就是|老板自己的问题/, '经营取舍', '从一次取舍看经营者在意什么，适合拆他的立场和理由。', '老板解释定价、品质或经营决定时，讲清一次真实取舍。'],
+    [/突击检查|亲自上身|我来试|我来教|我带你|带着你|亲自.{0,6}(试|做|挑|验|下厨|带货)|老板.{0,7}(探自家店|下产地|扮顾客)|巡店|出摊实拍|掌勺.{1,8}年/, '本人示范', '人物亲自做了一件事，可以拆他怎样用行动建立专业感。', '店主、主理人或师傅出镜，用一次亲身示范回应顾客的疑问。'],
+    [/云股东|精神股东|听劝|投票决定|回应差评|处理差评|客诉|福利院|给.{1,10}(送热饮|送棉被)|款待.{1,8}工|被投诉|观众来评理|感谢.{1,8}(支持|义父|老客)|顾客.{1,6}(来信|留言|问我)|老客.{1,8}(约定|故事)|你们感觉.{1,20}应该/, '与顾客的关系', '看经营者怎样接住顾客的一句话，并给出自己的回应。', '有熟客、留言或建议的门店，拍一次老板和顾客之间的真实往来。'],
+    [/老板自述|人设故事|创业经历|老板带逛|开店.{0,4}(年|个月)|入行.{0,4}年|当厨师.{0,4}年|我为什么.{1,8}(开店|转行|辞职)|老板.{0,3}日常|老板娘.{0,3}日常|店主自述|讲成长|真实经历|老板人设|摊主人设|老板视角|店主视角|老板夫妻|店里日常冲突|门店日常冲突|管理冲突|老板与员工|自己给菜挑刺|紧急开会|员工.{0,8}(申请|面试)|幕后花絮/, '经营者日常', '从一个具体日常切入，拆人物的身份、行为和说话方式。', '老板或店员出镜，围绕一天里的一件事表现他如何待人、做事。']
+  ];
+  const offerAngles = [
+    [/(\d+|[二三四五六八十两双多])\s*(人餐|人份|人套餐|人食|人团|件套)|单点|套餐里|菜品搭配/, '套餐价值', '看它怎样让顾客判断“几个人吃、包含什么、值多少钱”。', '推双人餐、家庭餐或组合套餐时，按人数展示搭配、分量与团购价。'],
+    [/\d+\s*(元)?\s*(抵|代)\s*\d+|代金券|通用券|无限叠加|可叠加|不限时段|没有任何限制/, '用券条件', '拆券面价值和使用条件，找出替顾客算清这笔账的讲法。', '售卖代金券的门店，用一笔实际消费说明抵扣金额、时段和限制。'],
+    [/倒计时|截止|限时|预售|早鸟|开业福利|首发价/, '购买时机', '看标题用什么商品和时间条件，给顾客一个现在下单的理由。', '开业或预售中的商家，展示团购能买到什么、何时可用和何时截止。'],
+    [/人均|原价|到手|破价|半价|[0-9]+([.点][0-9]+)?\s*(块|元|折)|几十块|十几块|[0-9]+\.\d+\s*(一位|一份|一套|一杯|每位)/, '价格对比', '拆它把价格与哪份商品或体验放在一起，让优惠有参照。', '价格有优势的门店，把团购价、实物分量和适用人群放在同一个画面。'],
+    [/畅吃|不限量|任吃|无限续|随便吃|自助.{0,8}(一位|每人|每位)/, '到店体验', '看顾客付这一单能获得什么体验，哪些具体权益值得展示。', '售卖自助或体验类团购的商家，拍出可选范围、招牌项目和使用规则。'],
+    [/团购|套餐|优惠券|囤券|抢券|秒杀|买一送一/, '商品权益', '拆团购提供的具体权益，以及顾客下单前需要知道的信息。', '已有团购商品的门店，拍清商品内容、适合谁买和到店怎么用。']
+  ];
+  function trackFit(x) {
+    const persona = x.source === '对标账号';
+    const headline = x.title.split('#')[0].trim();
+    const evidence = persona ? [headline,x.angle].join(' ') : [x.title,x.product,x.angle].join(' ');
+    const hits = (persona ? personaAngles : offerAngles).filter(([pattern]) => pattern.test(evidence));
+    if (!hits.length) return null;
+    const [pattern,format,reason,scene] = hits[0];
+    const cue = evidence.match(pattern)[0];
+    const base = persona ? (personaAngles.length-personaAngles.indexOf(hits[0])) * 0.55
+      : Math.min(3,x.transaction / 35) + Number(/\d/.test(headline)) + Number(x.role === '商家') * 0.25;
+    const detail = /含.{1,12}|[0-9一二两三四五六八十双]+[人件](餐|套)|可[叠囤用]|不限|买[一1]送[一1]|半价|抵[0-9]|代[0-9]/.test(evidence);
+    const bareOffer = !persona && !detail && hits.length === 1 && format === '商品权益';
+    const score = base + Number(!persona && detail) - (bareOffer ? 2 : 0) + Math.min(3,hits.length) + Number(Boolean(x.comment)) + Math.min(1,Math.log10(1+x.reactions)/4)
+      - (x.brand ? 2 : 0);
+    const editor = x.comment.replace(/^.*?选题方向[：:]/, '').replace(/店\/品[：:].*$/, '').trim();
+    return {format,scene,score,reason:'「' + cue + '」是这条的切入口。' + reason + (editor ? ' ' + editor : '')};
+  }
+
+  function readDay(day) {
+    const works = new Map();
+    function add(raw, source, category = '', role = '') {
+      const url = String(raw.url || raw.douyinUrl || raw.videoLink || '');
+      const id = String(raw.aweme_id || raw.awemeId || url.match(/\/video\/(\d+)/)?.[1] || '');
+      if (!/^\d{10,25}$/.test(id)) return;
+      const key = source + ':' + id;
+      const row = works.get(key) || {id, sources: new Set(), plays: 0, reactions: 0, transaction: 0};
+      row.sources.add(source);
+      row.title ||= String(raw.title || '').trim();
+      row.author ||= String(raw.nickname || raw.creator || raw.account || '').trim();
+      row.category ||= category || raw.category || '';
+      row.role ||= role || raw.role || '';
+      row.product ||= raw.storeOrProduct || '';
+      row.angle ||= raw.angle || '';
+      row.comment ||= raw.takeaway || (raw.source === 'curated' ? raw.reason : '') || '';
+      row.plays = Math.max(row.plays, Number(raw.plays || raw.playCount) || 0);
+      row.reactions = Math.max(row.reactions, Number(raw.collects || raw.collectCount || 0) + Number(raw.shares || raw.shareCount || 0) || 0);
+      row.transaction = Math.max(row.transaction, Number(raw.transactionIndex) || 0);
+      works.set(key, row);
+    }
+    for (const x of data.posts_by_day?.[day] || []) add(x, '对标账号');
+    for (const x of data.briefs_report?.[day]?.picks || []) add(x, '对标账号');
+    for (const [cat, block] of Object.entries(data.shengyijing_by_day?.[day]?.categories || {})) {
+      for (const role of ['达人','商家','总榜']) for (const x of block[role] || []) add(x, '生意经', cat, role);
+    }
+    for (const x of data.shengyijing_report?.[day]?.picks || []) add(x, '生意经');
+    return [...works.values()].filter(x => x.title && x.author);
+  }
+  for (const day of days) {
+    const stamp = Date.parse(day) / 86400000;
+    const rows = readDay(day);
+    for (const x of rows) {
+      const text = x.angle + ' ' + x.title;
+      const format = formats.find(([re]) => re.test(text));
+      x.format = format?.[1] || '';
+      x.scene = format?.[2] || (x.category ? x.category + '门店，适合在策划同类商品或到店体验时对照原片。' : '与原片经营场景相近、能拍到同类商品或服务的门店。');
+      x.brand = /联名|周边|代言|明星/.test(x.title);
+      x.deal = /代金券|速囤|抓紧囤|快抢|囤起来/.test(x.title) && !x.angle;
+      x.reason = x.comment.replace(/^.*?选题方向[：:]/, '').replace(/店\/品[：:].*$/, '').trim();
+      if (!x.reason) x.reason = x.angle || (x.format ? '标题从「' + (x.title.split('#').find(Boolean) || x.title).slice(0,34) + '」切入，可以借鉴其中的' + x.format + '角度。' : '');
+      x.source = [...x.sources].join(' · ');
+      x.fit = trackFit(x);
+      x.score = (x.comment ? 5 : 0) + (x.format ? 3 : 0) + Math.min(2, Math.log10(x.reactions + 1) / 2)
+        + (x.transaction > 0 ? 0.4 : 0) - (x.brand ? 5 : 0) - (x.deal ? 3 : 0)
+        - (stamp - (recent.get(x.id) ?? -Infinity) <= 7 ? 7 : 0);
+    }
+    const selected = [], used = new Set();
+    function pick(kind, source) {
+      const candidates = rows.filter(x => !used.has(x.id) && (source ? x.source === source && x.fit : x.reason));
+      function score(x) {
+        const format = source ? x.fit.format : x.format;
+        const seen = selected.some(p => p.format && p.format === format);
+        const novelty = !source && format ? Math.min(4,(stamp-(lastFormat.get(format) ?? -Infinity))/2) : 0;
+        const quality = source ? x.fit.score - (stamp-(recent.get(x.id) ?? -Infinity)<=7 ? 3 : 0) : x.score;
+        return quality + novelty - (seen ? (source ? 1.5 : 6) : 0) - (selected.some(p=>p.author===x.author) ? 3 : 0);
+      }
+      candidates.sort((a,b)=>score(b)-score(a) || a.id.localeCompare(b.id));
+      const best = candidates[0];
+      if (!best) return;
+      const chosen = {...best,kind};
+      if (source) Object.assign(chosen,best.fit);
+      selected.push(chosen);
+      used.add(chosen.id);
+    }
+    for (const source of ['对标账号','生意经']) {
+      for (let slot=0; slot<3; slot++) pick('值得拆',source);
+    }
+    pick('新思路');
+    const fresh = selected.find(x => x.kind === '新思路');
+    if (fresh?.format && !selected.some(x => x !== fresh && x.format === fresh.format)) {
+      fresh.reason = '今天换一个拍法学「' + fresh.format + '」。' + fresh.reason;
+    }
+    selected.forEach(x => { recent.set(x.id,stamp); if (x.format) lastFormat.set(x.format,stamp); });
+    const byPlays = rows.filter(x => x.plays > 0).sort((a,b) => b.plays-a.plays);
+    const high = byPlays.slice(0,Math.max(5,Math.ceil(byPlays.length/5))).filter(x => !used.has(x.id));
+    high.sort((a,b) => Number(b.brand || b.deal)-Number(a.brand || a.deal) || b.plays-a.plays);
+    const skip = high[0];
+    if (skip) {
+      skip.kind = '高数据未选';
+      skip.reason = skip.brand ? '卖点依赖联名、周边或代言资源。一般门店即使照拍，也缺少原片吸引顾客的条件。'
+        : skip.deal ? '标题的主要吸引力是优惠力度。没有同等券价的商家，很难借走一个独立的选题。'
+        : selected.some(x => x.format && x.format === skip.format) ? '今天已选了同一拍法，有限的拆解名额优先留给其他商家场景。'
+        : '播放量突出，但现有材料里，其他入选作品给出了更明确的商家拍摄角度。';
+    }
+    // Group recent evidence by displayed author; the existing add flow resolves the actual account from a work before confirmation.
+    const activeToday = new Set();
+    for (const x of rows.filter(x => x.sources.has('生意经') && x.reason && !x.brand && !x.deal)) {
+      const entries = accountHistory.get(x.author) || [];
+      entries.push({stamp,id:x.id,category:x.category,format:x.format,day,title:x.title});
+      accountHistory.set(x.author, entries);
+      activeToday.add(x.author);
+    }
+    const accounts = [];
+    for (const name of activeToday) {
+      if (monitored.has(name)) continue;
+      const evidence = accountHistory.get(name).filter(e => stamp-e.stamp < 14);
+      const distinct = new Map(evidence.map(e => [e.id,e]));
+      if (distinct.size < 2 || new Set(evidence.map(e => e.day)).size < 2) continue;
+      const categories = [...new Set(evidence.map(e => e.category).filter(Boolean))].slice(0,2);
+      const formats = [...new Set(evidence.map(e => e.format).filter(Boolean))].slice(0,3);
+      accounts.push({name, count:distinct.size, category:categories.join('、'), formats:formats.join('、'),
+        works:[...distinct.values()].sort((a,b) => b.stamp-a.stamp).slice(0,3)});
+    }
+    accounts.sort((a,b) => b.count-a.count || a.name.localeCompare(b.name,'zh'));
+    reports.set(day,{selected,skip,accounts:accounts.slice(0,2),count:new Set(rows.map(x=>x.id)).size});
+  }
+  return reports;
+}
+
+  let recData = D;
+  let recommendations = dailyRecommendations(D);
+  
+  const recList = document.getElementById('rec-content');
+  let recDay, recLatest, recMonth;
+  function updateRecDates() {
+    const latest = [...recommendations.keys()].pop();
+    const followingLatest = !recLatest || (recDay === recLatest && recMonth === recDay.slice(0,7));
+    recLatest = latest;
+    if (followingLatest) {
+      recDay = latest || todayYmd();
+      recMonth = recDay.slice(0,7);
+    }
+  }
+  function renderRecCalendar() {
+    const [year,month] = recMonth.split('-').map(Number);
+    const grid = document.getElementById('rec-grid');
+    renderCalendarGeneric({
+      year, month:month-1, selected:recDay, daySet:new Set(recommendations.keys()),
+      labelEl:document.getElementById('rec-month'),gridEl:grid,statEl:document.getElementById('rec-stat'),
+      legendHas:'有采集',onSelect:day => { recDay=day; renderRecommendations(); }
+    });
+    grid.querySelectorAll('[data-date]').forEach(b => {
+      b.setAttribute('aria-label',b.title);
+      b.setAttribute('aria-pressed',String(b.dataset.date === recDay));
+    });
+  }
+  function shiftRecMonth(offset) {
+    const [year,month] = recMonth.split('-').map(Number);
+    const date = new Date(year, month-1+offset, 1);
+    recMonth = date.getFullYear() + '-' + String(date.getMonth()+1).padStart(2,'0');
+    renderRecCalendar();
+  }
+  document.getElementById('rec-prev').onclick = () => shiftRecMonth(-1);
+  document.getElementById('rec-next').onclick = () => shiftRecMonth(1);
+  document.getElementById('rec-latest').onclick = () => {
+    recDay=recLatest || todayYmd(); recMonth=recDay.slice(0,7); renderRecommendations();
+  };
+  updateRecDates();
+  let lastRead = Date.now(), reading = false;
+  function checkRecData(force = false) {
+    if (mode !== 'recommendations' || document.hidden || reading || (!force && Date.now()-lastRead < 300000)) return;
+    lastRead = Date.now(); reading = true;
+    const script = document.createElement('script');
+    script.src = 'data.js?updated=' + lastRead;
+    script.onload = () => {
+      reading = false; script.remove();
+      const latest = window.DASHBOARD_DATA;
+      if (latest?.generated_at && latest.generated_at !== recData.generated_at) {
+        recData = latest;
+        recommendations = dailyRecommendations(latest);
+        updateRecDates(); renderRecommendations();
+      }
+    };
+    script.onerror = () => { reading = false; script.remove(); };
+    document.head.append(script);
+  }
+  window.addEventListener('focus', () => checkRecData());
+  setInterval(() => checkRecData(), 300000);
+  document.getElementById('btnRefresh').addEventListener('click', () => checkRecData(true));
+  const workURL = id => 'https://www.douyin.com/video/' + id;
+  function recCard(x) {
+    const stats = [x.source, x.author];
+    if (x.plays) stats.push('播放 ' + x.plays.toLocaleString('zh-CN'));
+    if (x.transaction) stats.push('成交指数 ' + x.transaction);
+    return `<article class="rec-card"><small>${escapeHtml(stats.join(' · '))}</small>
+      <h3><a href="${workURL(x.id)}" target="_blank" rel="noopener">${escapeHtml(x.title)}</a></h3>
+      <p>${escapeHtml(x.reason)}</p>
+      ${x.kind === '高数据未选' ? '' : `<p class="rec-scene"><b>适用商家场景</b> ${escapeHtml(x.scene)}</p>
+      <button type="button" class="rec-send" data-send="${x.id}">送去拆解 / 打开已有记录</button>`}</article>`;
+  }
+  function renderRecommendations() {
+    renderRecCalendar();
+    const day = recDay, r = recommendations.get(day);
+    document.getElementById('rec-day').textContent = day;
+    const sources = document.getElementById('rec-sources');
+    if (!r) { sources.textContent = ''; recList.textContent = '这一天还没有采集数据。'; return; }
+    const groups = [
+      ['人设型 · 值得拆','对标账号',r.selected.filter(x=>x.kind==='值得拆' && x.source==='对标账号')],
+      ['团购型 · 值得拆','生意经',r.selected.filter(x=>x.kind==='值得拆' && x.source==='生意经')],
+      ['新思路','',r.selected.filter(x=>x.kind==='新思路')],
+      ['高数据未选','',r.skip ? [r.skip] : []]
+    ];
+    sources.textContent = '当日采集 ' + r.count + ' 条可识别作品';
+    recList.innerHTML = groups.map(([label,source,items]) => {
+      let status = source ? source + ' · ' + items.length + '/3 条' : items.length + ' 条';
+      if (source && !items.length) status += source === '对标账号' && !(recData.dates || []).includes(day)
+        || source === '生意经' && !(recData.shengyijing_dates || []).includes(day) ? ' · 当日未采集' : ' · 暂无符合条件的作品';
+      return `<section class="rec-group"><h2>${label}<small>${status}</small></h2>
+        <div class="rec-grid">${items.map(recCard).join('') || '<p class="rec-muted">本日暂无推荐。</p>'}</div></section>`;
+    }).join('') + `<section class="rec-group"><h2>值得长期跟的账号<small>近 14 天 · 生意经</small></h2><div class="rec-grid">
+      ${r.accounts.map((a,i) => `<article class="rec-card"><h3>${escapeHtml(a.name)}</h3>
+        <p>近 14 天有 ${a.count} 条不同作品上榜${a.formats ? '，可以持续跟踪「' + escapeHtml(a.formats) + '」的拍法' : ''}。</p>
+        <p class="rec-scene"><b>适用商家场景</b> ${escapeHtml(a.category || '本地生活')}门店做同类选题时参考。</p>
+        <details><summary>查看代表作品</summary>${a.works.map(w => `<p><a href="${workURL(w.id)}" target="_blank" rel="noopener">${escapeHtml(w.day+' · '+w.title)}</a></p>`).join('')}</details>
+        <button class="rec-send" type="button" data-preview="${i}">核对账号并选择分类</button></article>`).join('') || '<p class="rec-muted">近期还没有足够的不同作品支持新增监控。</p>'}</div></section>`;
+  }
+  recList.addEventListener('click', event => {
+    const b = event.target.closest('button');
+    if (!b) return;
+    const day = recDay, report = recommendations.get(day);
+    if (b.dataset.send) {
+      const x = report.selected.find(v => v.id === b.dataset.send);
+      if (!x) return;
+      const note = {day, source:x.source, kind:x.kind, reason:((x.kind === '值得拆' ? (x.source === '对标账号' ? '人设型 · ' : '团购型 · ') : '') + x.reason).slice(0,900),
+        scene:x.scene.slice(0,240), title:x.title.slice(0,240), author:x.author.slice(0,100)};
+      const encoded = btoa(Array.from(new TextEncoder().encode(JSON.stringify(note)), c => String.fromCharCode(c)).join(''))
+        .replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+      sendToBaokuan(workURL(x.id) + '#monitor-v1=' + encoded);
+    } else if (b.dataset.preview !== undefined) {
+      const account = report.accounts[Number(b.dataset.preview)];
+      if (!account || window.__dbPending) return;
+      if (!window.webkit?.messageHandlers?.addMonitorAccount) {
+        window.__duibiaoToast('请在 Mac 的对标账号监控中确认加入', true);
+        return;
+      }
+      // Resolve from the original work. A display name is not an account identity.
+      submitMonitorAdd(workURL(account.works[0].id), '', {
+        day, reason: '近14天有' + account.count + '条不同作品进入生意经榜单。' + account.formats,
+        scene: (account.category || '本地生活') + '门店做同类选题时参考。',
+        works:account.works.map(w => w.id)
+      });
+    }
+  });
+
   function renderMeta() {
     document.getElementById('genMeta').textContent =
       `数据生成于 ${D.generated_at || '—'}（${D.timezone || 'Asia/Shanghai'}）`;
     const syN = (D.shengyijing_dates || []).length;
     document.getElementById('footerNote').textContent =
-      mode === 'shengyijing'
+      mode === 'recommendations' ? '对标账号选人设 · 生意经选团购 · 账号在确认后加入监控' : mode === 'shengyijing'
         ? `生意经 · 日历蓝点=有采集 · 6 品类各 达人/商家 TOP5 + 类目总榜 · 共 ${syN} 天存档 · ⌘R 刷新 App 数据`
         : mode === 'library'
           ? `账号库 · 对标账号库 / 作品流 · 在 App 内加入或停止监控会立即生效 · 监控中/未监控可切换 · 类目可折叠 · 表头可点升降序 · 查看作品可按播放量或发布时间排序 · 作品流可按时间范围、播放/互动、账号筛选 · ⌘R 刷新 App 数据`
@@ -2737,6 +3220,8 @@
 
   function setMode(next) {
     mode = next;
+    document.getElementById('mode-recommendations').classList.toggle('active', mode === 'recommendations');
+    if (mode === 'recommendations') renderRecommendations();
     try { localStorage.setItem(MODE_KEY, mode); } catch (_) {}
     document.querySelectorAll('.mode-seg button').forEach(b => {
       b.classList.toggle('active', b.getAttribute('data-mode') === mode);
@@ -2752,6 +3237,7 @@
   }
 
   function renderAll() {
+    if (mode === "recommendations") renderRecommendations();
     renderMeta();
     renderCalendar();
     renderDay();
